@@ -121,7 +121,7 @@ body.lock{overflow:hidden;touch-action:none}
     <div class="hint">Toque para abrir</div>
   </div>
 </div>
-<audio id="bg" src="loop.mp3" loop preload="auto"></audio>
+<audio id="bg" loop preload="auto"></audio>
 
 <main class="invite">
 
@@ -214,43 +214,30 @@ const CASAL = 'Matheus e Tamyres';
 /* =============================== */
 
 
-/* ---------- Introdução: capa → vídeo → convite (a música continua) ---------- */
+/* ---------- Introdução: capa → vídeo → convite (a música continua e recomeça sozinha) ---------- */
 (function(){
   const intro=document.getElementById('intro'), box=document.getElementById('introIn'), vid=document.getElementById('vid'), bg=document.getElementById('bg');
   const T0=64.2, FADE=3; // segundo do vídeo em que começa a transição (coração de luz) e duração em segundos
-  const SRC='intro.mp4'; let started=false, trans=false, ctx=null, gV=null, gB=null;
-  // pré-carrega o vídeo inteiro assim que a página abre, para começar sem atraso ao tocar
-  vid.src=SRC; vid.load();
-  try{ fetch(SRC).then(r=>r.blob()).then(bl=>{ if(!started){ vid.src=URL.createObjectURL(new Blob([bl],{type:'video/mp4'})); vid.load(); } }).catch(()=>{}); }catch(e){}
+  const SRC='intro.mp4', MUS='music.mp3';
+  let started=false, trans=false;
+  vid.muted=true; vid.src=SRC; vid.load(); bg.loop=true; bg.src=MUS; bg.load();
+  // pré-carrega vídeo e música assim que a página abre, para começar sem atraso ao tocar
+  const pre=(url,type,el)=>{ try{ fetch(url).then(r=>r.blob()).then(bl=>{ if(!started){ el.src=URL.createObjectURL(new Blob([bl],{type:type})); el.load(); } }).catch(()=>{}); }catch(e){} };
+  pre(SRC,'video/mp4',vid); pre(MUS,'audio/mpeg',bg);
   vid.addEventListener('playing',()=>box.classList.add('shown'),{once:true});
-  function setup(){
-    try{
-      const AC=window.AudioContext||window.webkitAudioContext; ctx=new AC(); ctx.resume();
-      const sV=ctx.createMediaElementSource(vid), sB=ctx.createMediaElementSource(bg);
-      gV=ctx.createGain(); gB=ctx.createGain(); gB.gain.value=0;
-      sV.connect(gV).connect(ctx.destination); sB.connect(gB).connect(ctx.destination);
-    }catch(e){ctx=null;bg.volume=0}
-  }
   function start(){
     if(started)return; started=true; box.classList.add('go');
-    try{vid.currentTime=0}catch(e){}
-    setup();
+    try{vid.currentTime=0;bg.currentTime=0}catch(e){}
     const p=vid.play(); if(p&&p.catch)p.catch(()=>{});
     const q=bg.play(); if(q&&q.catch)q.catch(()=>{});
+    // mantém a música alinhada com o vídeo enquanto ele toca
+    const sync=setInterval(()=>{ if(trans){clearInterval(sync);return} if(!vid.paused&&Math.abs(bg.currentTime-vid.currentTime)>.25){try{bg.currentTime=vid.currentTime}catch(e){}} },500);
     (function watch(){ if(trans)return; if(vid.currentTime>=T0||vid.ended)go(); else requestAnimationFrame(watch); })();
     vid.addEventListener('ended',go);
   }
   function go(){
     if(trans)return; trans=true;
-    intro.classList.add('fade');
-    if(ctx&&gV){
-      const n=ctx.currentTime;
-      gV.gain.cancelScheduledValues(n); gV.gain.setValueAtTime(1,n); gV.gain.linearRampToValueAtTime(0,n+FADE);
-      gB.gain.cancelScheduledValues(n); gB.gain.setValueAtTime(0,n); gB.gain.linearRampToValueAtTime(.95,n+FADE);
-    }else{
-      const t0=performance.now();
-      (function s(){const k=Math.min(1,(performance.now()-t0)/(FADE*1000));try{vid.volume=1-k;bg.volume=.95*k}catch(e){} if(k<1)requestAnimationFrame(s)})();
-    }
+    intro.classList.add('fade'); // a música não é tocada: segue igual, e recomeça do início quando acabar (loop)
     setTimeout(()=>{ vid.pause(); intro.style.display='none'; document.body.classList.remove('lock'); window.scrollTo(0,0); },FADE*1000+300);
   }
   box.addEventListener('click',start);
