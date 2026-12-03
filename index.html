@@ -21,6 +21,7 @@ body.lock{overflow:hidden}
 
 /* ---------- Introdução (capa + vídeo) ---------- */
 body.lock{overflow:hidden;touch-action:none}
+body.lock:not(.reveal) .invite{visibility:hidden}
 .intro{position:fixed;inset:0;z-index:100;background:#120a05;opacity:1;transition:opacity 3s ease-in-out}
 .intro.fade{opacity:0;pointer-events:none}
 .intro-in{position:absolute;top:0;bottom:0;left:50%;width:min(100vw,calc(100vh*.5625));width:min(100vw,calc(100dvh*.5625));transform:translateX(-50%);overflow:hidden;cursor:pointer;line-height:0}
@@ -230,14 +231,12 @@ const CASAL = 'Matheus e Tamyres';
     try{vid.currentTime=0;bg.currentTime=0}catch(e){}
     const p=vid.play(); if(p&&p.catch)p.catch(()=>{});
     const q=bg.play(); if(q&&q.catch)q.catch(()=>{});
-    // mantém a música alinhada com o vídeo enquanto ele toca
-    const sync=setInterval(()=>{ if(trans){clearInterval(sync);return} if(!vid.paused&&Math.abs(bg.currentTime-vid.currentTime)>.25){try{bg.currentTime=vid.currentTime}catch(e){}} },500);
     (function watch(){ if(trans)return; if(vid.currentTime>=T0||vid.ended)go(); else requestAnimationFrame(watch); })();
     vid.addEventListener('ended',go);
   }
   function go(){
     if(trans)return; trans=true;
-    intro.classList.add('fade'); // a música não é tocada: segue igual, e recomeça do início quando acabar (loop)
+    document.body.classList.add('reveal'); intro.classList.add('fade'); // a música não é tocada: segue igual, e recomeça do início quando acabar (loop)
     setTimeout(()=>{ vid.pause(); intro.style.display='none'; document.body.classList.remove('lock'); window.scrollTo(0,0); },FADE*1000+300);
   }
   box.addEventListener('click',start);
